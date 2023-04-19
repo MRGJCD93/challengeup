@@ -1,5 +1,5 @@
 import 'dart:io';
-
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:challenge_up/pages/video_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
@@ -152,10 +152,9 @@ class _ChallengePageState extends State<ChallengePage> {
                                           margin: const EdgeInsets.only(
                                               top: 15.0, bottom: 15.0),
                                           child: Center(
-                                            child: Image.network(
-                                              // ignore: prefer_interpolation_to_compose_strings
-                                              '${urlImg + snap['collectionId'] + '/' + snap['id']}/' +
-                                                  snap['imagen'],
+                                            child: CachedNetworkImage(
+                                              imageUrl:
+                                                  '$urlImg${snap['collectionId']}/${snap['id']}/${snap['imagen']}',
                                               width: 150,
                                               height: 150,
                                             ),
