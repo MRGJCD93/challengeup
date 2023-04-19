@@ -188,6 +188,7 @@ class _VideoEditorState extends State<VideoEditor> {
                 ),
               );
             } catch (e) {
+              // ignore: avoid_print
               print(e);
               StatusAlert.show(
                 context,
@@ -567,6 +568,7 @@ class _LoadingSplashPageState extends State<LoadingSplashPage> {
         ],
       );
     } catch (e) {
+      // ignore: avoid_print
       print(e);
     }
   }

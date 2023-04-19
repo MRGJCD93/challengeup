@@ -70,7 +70,7 @@ class _BottomMenuState extends State<BottomMenu> {
 
   static const List<Widget> _widgetOptions = <Widget>[
     HomePage(),
-    SearchPage(),
+    SearchPage('none'),
     ChallengePage(),
     NotificationPage(),
     ProfilePage('none'),

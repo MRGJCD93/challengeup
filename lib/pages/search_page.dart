@@ -14,7 +14,8 @@ const urlImg =
     'https://4dee-2800-484-d382-84bc-9595-a4cf-5f6c-7997.ngrok-free.app/api/files/';
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key});
+  final dynamic searchid;
+  const SearchPage(this.searchid, {Key? key}) : super(key: key);
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -30,6 +31,7 @@ class VideoData {
   String userid;
   String videoid;
   bool namegoto;
+  String retoid;
 
   VideoData({
     required this.url,
@@ -41,6 +43,7 @@ class VideoData {
     required this.userid,
     required this.videoid,
     required this.namegoto,
+    required this.retoid,
   });
 }
 
@@ -51,6 +54,7 @@ class _SearchPageState extends State<SearchPage> {
   bool _isLoading = true;
   late int totalPages;
   late int initialPage;
+  late String retoTitle = 'Ultimos retos';
 
   @override
   void initState() {
@@ -90,14 +94,29 @@ class _SearchPageState extends State<SearchPage> {
       var token = prefs.getString('SHARED_PASSWORD');
       var model = prefs.getString('SHARED_ID');
       pb.authStore.save(token.toString(), model);
-      var searchResult = await pb.collection('get_videos_user_profile').getList(
-            page: page,
-            perPage: 10,
-            //filter: 'create_by = "$model"',
-            //sort: '-created',
-            expand: 'create_by',
-          );
+      late dynamic searchResult;
+      if (widget.searchid == 'none') {
+        searchResult = await pb.collection('get_videos_user_profile').getList(
+              page: page,
+              perPage: 10,
+              //filter: 'create_by = "$model"',
+              //sort: '-created',
+              expand: 'create_by',
+            );
+      } else {
+        var loking = widget.searchid;
+        searchResult = await pb.collection('get_videos_user_profile').getList(
+              page: page,
+              perPage: 10,
+              filter: 'reto_id = "$loking"',
+              //sort: '-created',
+              expand: 'create_by',
+            );
+      }
       var response = searchResult;
+      if (widget.searchid != 'none') {
+        retoTitle = response.items[0].toJson()['reto_name'];
+      }
       for (var i = 0; i < response.items.length; i++) {
         var snap = response.items[i].toJson();
         // print(snap);
@@ -119,6 +138,7 @@ class _SearchPageState extends State<SearchPage> {
           userid: snap['expand']['create_by']['id'],
           videoid: snap['id'],
           namegoto: true,
+          retoid: snap['reto_id'],
         );
         videosArray.add(itemvideo);
         //img
@@ -162,6 +182,7 @@ class _SearchPageState extends State<SearchPage> {
           userid: videosArray[position].userid,
           videoid: videosArray[position].videoid,
           namegoto: true,
+          retoid: videosArray[position].retoid,
         );
       }
     }
@@ -192,12 +213,23 @@ class _SearchPageState extends State<SearchPage> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.black12,
-        leading: const Icon(
-          Icons.video_collection_sharp,
-        ),
-        title: const Text(
-          'Ultimos retos',
-          style: TextStyle(
+        leading: widget.searchid == 'none'
+            ? const Icon(
+                Icons.video_collection_sharp,
+              )
+            : InkWell(
+                focusColor: Colors.transparent,
+                hoverColor: Colors.transparent,
+                splashColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                onTap: () => Navigator.of(context).pop(),
+                child: const Icon(
+                  Icons.arrow_back_ios_rounded,
+                ),
+              ),
+        title: Text(
+          retoTitle,
+          style: const TextStyle(
             fontWeight: FontWeight.bold,
             color: Colors.white,
           ),

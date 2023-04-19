@@ -36,6 +36,7 @@ class VideoData {
   String userid;
   String videoid;
   bool namegoto;
+  String retoid;
 
   VideoData({
     required this.url,
@@ -47,6 +48,7 @@ class VideoData {
     required this.userid,
     required this.videoid,
     required this.namegoto,
+    required this.retoid,
   });
 }
 
@@ -114,6 +116,7 @@ class _ProfilePageState extends State<ProfilePage> {
         profilefollowers = snap['total'].toString();
       }
     } catch (e) {
+      // ignore: avoid_print
       print(e);
     }
   }
@@ -239,7 +242,7 @@ class _ProfilePageState extends State<ProfilePage> {
       var response = profileResult;
       for (var i = 0; i < response.items.length; i++) {
         var snap = response.items[i].toJson();
-        //print(snap['expand']['create_by']['id']);
+        // print(snap);
         var name = snap['expand']['create_by']['name'].toString();
         var lastname = snap['expand']['create_by']['lastname'].toString();
         var file = await DefaultCacheManager().getSingleFile(
@@ -258,6 +261,7 @@ class _ProfilePageState extends State<ProfilePage> {
           userid: snap['expand']['create_by']['id'],
           videoid: snap['id'],
           namegoto: false,
+          retoid: snap['reto_id'],
         );
         videosArray.add(itemvideo);
         //img
@@ -301,6 +305,7 @@ class _ProfilePageState extends State<ProfilePage> {
           userid: videosArray[position].userid,
           videoid: videosArray[position].videoid,
           namegoto: false,
+          retoid: videosArray[position].retoid,
         );
       }
     }

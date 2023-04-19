@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:cached_video_player/cached_video_player.dart';
 import 'package:challenge_up/pages/profile_page.dart';
+import 'package:challenge_up/pages/search_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:helpers/helpers.dart';
@@ -37,6 +38,7 @@ class VideoData {
   bool backButton;
   String userid;
   String videoid;
+  String retoid;
 
   VideoData({
     required this.url,
@@ -47,6 +49,7 @@ class VideoData {
     required this.backButton,
     required this.userid,
     required this.videoid,
+    required this.retoid,
   });
 }
 
@@ -165,6 +168,7 @@ class _VideoAppState extends State<VideoApp> {
           backButton: true,
           userid: snap['expand']['create_by']['id'],
           videoid: snap['id'],
+          retoid: snap['reto_id'],
         );
         //
         videosArray.add(itemvideo);
@@ -348,8 +352,10 @@ class _VideoAppState extends State<VideoApp> {
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute<void>(
-                                builder: (BuildContext context) =>
-                                    ProfilePage(videosArray[index].userid)),
+                              builder: (BuildContext context) => ProfilePage(
+                                videosArray[index].userid,
+                              ),
+                            ),
                           ), // aca tiene que ir al profile
                           child: Text(
                             videosArray[index].title,
@@ -394,10 +400,24 @@ class _VideoAppState extends State<VideoApp> {
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 0.5, vertical: 9.0),
-                        child: Text(
-                          videosArray[index].challenge,
-                          style: const TextStyle(
-                            color: Colors.white,
+                        child: InkWell(
+                          focusColor: Colors.transparent,
+                          hoverColor: Colors.transparent,
+                          splashColor: Colors.transparent,
+                          highlightColor: Colors.transparent,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (BuildContext context) => SearchPage(
+                                videosArray[index].retoid,
+                              ),
+                            ),
+                          ), // aca tiene que ir al profile
+                          child: Text(
+                            videosArray[index].challenge,
+                            style: const TextStyle(
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
