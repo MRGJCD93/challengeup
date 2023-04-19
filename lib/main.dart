@@ -73,7 +73,7 @@ class _BottomMenuState extends State<BottomMenu> {
     SearchPage(),
     ChallengePage(),
     NotificationPage(),
-    ProfilePage(),
+    ProfilePage('none'),
   ];
 
   @override

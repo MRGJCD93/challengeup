@@ -7,8 +7,6 @@ import 'package:helpers/helpers.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
-
 final pb = PocketBase(
     'https://4dee-2800-484-d382-84bc-9595-a4cf-5f6c-7997.ngrok-free.app');
 
@@ -31,6 +29,7 @@ class VideoData {
   bool backButton;
   String userid;
   String videoid;
+  bool namegoto;
 
   VideoData({
     required this.url,
@@ -41,6 +40,7 @@ class VideoData {
     required this.backButton,
     required this.userid,
     required this.videoid,
+    required this.namegoto,
   });
 }
 
@@ -118,6 +118,7 @@ class _SearchPageState extends State<SearchPage> {
           backButton: true,
           userid: snap['expand']['create_by']['id'],
           videoid: snap['id'],
+          namegoto: true,
         );
         videosArray.add(itemvideo);
         //img
@@ -160,6 +161,7 @@ class _SearchPageState extends State<SearchPage> {
           backButton: true,
           userid: videosArray[position].userid,
           videoid: videosArray[position].videoid,
+          namegoto: true,
         );
       }
     }
