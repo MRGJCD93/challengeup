@@ -198,10 +198,9 @@ class _ChallengePageState extends State<ChallengePage> {
                               decoration: BoxDecoration(
                                   color: Colors.amber,
                                   borderRadius: BorderRadius.circular(15)),
-                              child: Image.network(
-                                // ignore: prefer_interpolation_to_compose_strings
-                                '${urlImg + snap['collectionId'] + '/' + snap['id']}/' +
-                                    snap['imagen'],
+                              child: CachedNetworkImage(
+                                imageUrl:
+                                    '$urlImg${snap['collectionId']}/${snap['id']}/${snap['imagen']}',
                                 width: 50,
                                 height: 50,
                               ),

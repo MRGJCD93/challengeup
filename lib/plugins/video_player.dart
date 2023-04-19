@@ -154,12 +154,9 @@ class _VideoAppState extends State<VideoApp> {
         var name = snap['expand']['create_by']['name'].toString();
         var lastname = snap['expand']['create_by']['lastname'].toString();
         var file = await DefaultCacheManager().getSingleFile(
-            // ignore: prefer_interpolation_to_compose_strings
-            '${urlImg + snap['collectionId'] + '/' + snap['id']}/' +
-                snap['video']);
+            '$urlImg${snap['collectionId']}/${snap['id']}/${snap['video']}');
         var videofile = File(file.path);
         var itemvideo = VideoData(
-          // ignore: prefer_interpolation_to_compose_strings
           url: videofile,
           key: newkey,
           title: '${name.toCapitalize()} ${lastname.toCapitalize()}',
@@ -178,9 +175,7 @@ class _VideoAppState extends State<VideoApp> {
         _initializeVideoPlayerFuture.add(_controllervideo[newkey].initialize());
         _controllervideo[newkey].setLooping(true);
         //img
-        // ignore: prefer_interpolation_to_compose_strings
-        var img = '${urlImg + snap['collectionId'] + '/' + snap['id']}/' +
-            snap['img'];
+        var img = '$urlImg${snap['collectionId']}/${snap['id']}/${snap['img']}';
         imgArray.add(img);
       }
       pageinit = page + 1;
