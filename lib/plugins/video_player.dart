@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cached_video_player/cached_video_player.dart';
 import 'package:challenge_up/pages/profile_page.dart';
 import 'package:challenge_up/pages/search_page.dart';
+import 'package:challenge_up/plugins/ads.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -41,6 +42,7 @@ class VideoData {
   String videoid;
   bool namegoto;
   String retoid;
+  bool ads;
 
   VideoData({
     required this.url,
@@ -53,6 +55,7 @@ class VideoData {
     required this.videoid,
     required this.namegoto,
     required this.retoid,
+    required this.ads,
   });
 }
 
@@ -68,7 +71,6 @@ class _VideoAppState extends State<VideoApp> {
   final imgArray = [];
   bool checkloadmore = false;
 
-  // TODO: replace this test ad unit with your own ad unit.
   final adUnitId = Platform.isAndroid
       ? 'ca-app-pub-3940256099942544/1033173712'
       : 'ca-app-pub-3940256099942544/4411468910';
@@ -208,17 +210,17 @@ class _VideoAppState extends State<VideoApp> {
             '$urlImg${snap['collectionId']}/${snap['id']}/${snap['video']}');
         var videofile = File(file.path);
         var itemvideo = VideoData(
-          url: videofile,
-          key: newkey,
-          title: '${name.toCapitalize()} ${lastname.toCapitalize()}',
-          challenge: snap['reto_name'],
-          clickbyme: snap['like'],
-          backButton: true,
-          userid: snap['expand']['create_by']['id'],
-          videoid: snap['id'],
-          retoid: snap['reto_id'],
-          namegoto: namegoto,
-        );
+            url: videofile,
+            key: newkey,
+            title: '${name.toCapitalize()} ${lastname.toCapitalize()}',
+            challenge: snap['reto_name'],
+            clickbyme: snap['like'],
+            backButton: true,
+            userid: snap['expand']['create_by']['id'],
+            videoid: snap['id'],
+            retoid: snap['reto_id'],
+            namegoto: namegoto,
+            ads: false);
         //
         videosArray.add(itemvideo);
         //
@@ -251,6 +253,29 @@ class _VideoAppState extends State<VideoApp> {
     }
   }
 
+  Future<void> addAds(dynamic video) async {
+    var itemvideo = VideoData(
+      url: video.url,
+      key: video.key,
+      title: video.title,
+      challenge: video.challenge,
+      clickbyme: video.clickbyme,
+      backButton: video.backButton,
+      userid: video.userid,
+      videoid: video.videoid,
+      retoid: video.retoid,
+      namegoto: video.namegoto,
+      ads: true,
+    );
+    //
+    videosArray.add(itemvideo);
+    var newkey = videosArray.length - 1;
+    clickbyme.add(video.clickbyme);
+    _controllervideo.add(CachedVideoPlayerController.file(video.url));
+    _initializeVideoPlayerFuture.add(_controllervideo[newkey].initialize());
+    _controllervideo[newkey].setLooping(true);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Builder(
@@ -261,7 +286,7 @@ class _VideoAppState extends State<VideoApp> {
             itemCount: videosArray.length,
             preloadPagesCount: videosArray.length,
             controller: PreloadPageController(initialPage: initialposition),
-            onPageChanged: (value) {
+            onPageChanged: (value) async {
               checklike(
                 value,
                 videosArray[value].userid,
@@ -269,8 +294,9 @@ class _VideoAppState extends State<VideoApp> {
               );
               if (value + 5 >= videosArray.length) {
                 if (checkloadmore == false) {
-                  loadAd();
-                  loadmorevideoprofile(pageinit, videosArray[0].namegoto);
+                  // loadAd();
+                  await addAds(videosArray[0]);
+                  await loadmorevideoprofile(pageinit, videosArray[0].namegoto);
                 }
               }
             },
@@ -300,33 +326,42 @@ class _VideoAppState extends State<VideoApp> {
                     if (snapshot.connectionState == ConnectionState.done) {
                       // If the VideoPlayerController has finished initialization, use
                       // the data it provides to limit the aspect ratio of the video.
-                      return VisibilityDetector(
-                        key: Key(videosArray[index].url.toString()),
-                        onVisibilityChanged: (visibilityInfo) {
-                          var visiblePercentage =
-                              visibilityInfo.visibleFraction * 100;
-                          if (visiblePercentage >= 99) {
-                            _controllervideo[index].play();
-                          } else {
-                            _controllervideo[index].pause();
-                          }
-                        },
-                        child: Center(
-                          // Use the VideoPlayer widget to display the video.
-                          child: TextButton(
-                            style: TextButton.styleFrom(
-                              backgroundColor: Colors.black,
-                              padding: const EdgeInsets.all(0.0),
-                            ),
-                            onPressed: () {
-                              _controllervideo[index].value.isPlaying
-                                  ? _controllervideo[index].pause()
-                                  : _controllervideo[index].play();
-                            },
-                            child: CachedVideoPlayer(_controllervideo[index]),
+                      if (videosArray[index].ads == true) {
+                        return Container(
+                          color: Colors.black,
+                          child: const Center(
+                            child: AdsPage(),
                           ),
-                        ),
-                      );
+                        );
+                      } else {
+                        return VisibilityDetector(
+                          key: Key(videosArray[index].url.toString()),
+                          onVisibilityChanged: (visibilityInfo) {
+                            var visiblePercentage =
+                                visibilityInfo.visibleFraction * 100;
+                            if (visiblePercentage >= 99) {
+                              _controllervideo[index].play();
+                            } else {
+                              _controllervideo[index].pause();
+                            }
+                          },
+                          child: Center(
+                            // Use the VideoPlayer widget to display the video.
+                            child: TextButton(
+                              style: TextButton.styleFrom(
+                                backgroundColor: Colors.black,
+                                padding: const EdgeInsets.all(0.0),
+                              ),
+                              onPressed: () {
+                                _controllervideo[index].value.isPlaying
+                                    ? _controllervideo[index].pause()
+                                    : _controllervideo[index].play();
+                              },
+                              child: CachedVideoPlayer(_controllervideo[index]),
+                            ),
+                          ),
+                        );
+                      }
                     } else {
                       // If the VideoPlayerController is still initializing, show a
                       // loading spinner.
@@ -345,42 +380,44 @@ class _VideoAppState extends State<VideoApp> {
                 floatingActionButton: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 15.0),
-                      child: FloatingActionButton(
+                    if (videosArray[index].ads == false)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 15.0),
+                        child: FloatingActionButton(
+                          onPressed: () {
+                            if (clickbyme[index] == false) {
+                              doalike(
+                                videosArray[index].userid,
+                                videosArray[index].videoid,
+                                index,
+                              );
+                            }
+                          },
+                          heroTag: null,
+                          backgroundColor: clickbyme[index]
+                              ? const Color.fromARGB(228, 67, 80, 196)
+                              : const Color.fromARGB(255, 163, 162, 162),
+                          autofocus: false,
+                          child: const Icon(
+                            color: Colors.white,
+                            Icons.thumb_up,
+                          ),
+                        ),
+                      ),
+                    if (videosArray[index].ads == false)
+                      FloatingActionButton(
                         onPressed: () {
-                          if (clickbyme[index] == false) {
-                            doalike(
-                              videosArray[index].userid,
-                              videosArray[index].videoid,
-                              index,
-                            );
-                          }
+                          // codigo de compartir
+                          sharefunction();
                         },
                         heroTag: null,
-                        backgroundColor: clickbyme[index]
-                            ? const Color.fromARGB(228, 67, 80, 196)
-                            : const Color.fromARGB(255, 163, 162, 162),
+                        backgroundColor: Colors.transparent,
                         autofocus: false,
                         child: const Icon(
                           color: Colors.white,
-                          Icons.thumb_up,
+                          Icons.share,
                         ),
                       ),
-                    ),
-                    FloatingActionButton(
-                      onPressed: () {
-                        // codigo de compartir
-                        sharefunction();
-                      },
-                      heroTag: null,
-                      backgroundColor: Colors.transparent,
-                      autofocus: false,
-                      child: const Icon(
-                        color: Colors.white,
-                        Icons.share,
-                      ),
-                    ),
                   ],
                 ),
                 bottomSheet: Container(
@@ -391,7 +428,8 @@ class _VideoAppState extends State<VideoApp> {
                   child: ListView(
                     physics: const NeverScrollableScrollPhysics(),
                     children: <Widget>[
-                      if (videosArray[index].namegoto)
+                      if (videosArray[index].namegoto &&
+                          videosArray[index].ads == false)
                         InkWell(
                           focusColor: Colors.transparent,
                           hoverColor: Colors.transparent,
@@ -425,7 +463,8 @@ class _VideoAppState extends State<VideoApp> {
                             ),
                           ),
                         ),
-                      if (videosArray[index].namegoto == false)
+                      if (videosArray[index].namegoto == false &&
+                          videosArray[index].ads == false)
                         Text(
                           videosArray[index].title,
                           style: const TextStyle(
@@ -445,30 +484,54 @@ class _VideoAppState extends State<VideoApp> {
                             ],
                           ),
                         ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 0.5, vertical: 9.0),
-                        child: InkWell(
-                          focusColor: Colors.transparent,
-                          hoverColor: Colors.transparent,
-                          splashColor: Colors.transparent,
-                          highlightColor: Colors.transparent,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (BuildContext context) => SearchPage(
-                                videosArray[index].retoid,
+                      if (videosArray[index].ads == false)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 0.5, vertical: 9.0),
+                          child: InkWell(
+                            focusColor: Colors.transparent,
+                            hoverColor: Colors.transparent,
+                            splashColor: Colors.transparent,
+                            highlightColor: Colors.transparent,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (BuildContext context) => SearchPage(
+                                  videosArray[index].retoid,
+                                ),
                               ),
-                            ),
-                          ), // aca tiene que ir al profile
-                          child: Text(
-                            videosArray[index].challenge,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            ), // aca tiene que ir al profile
+                            child: Text(
+                              videosArray[index].challenge,
+                              style: const TextStyle(
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                      if (videosArray[index].ads == true)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 0.5, vertical: 9.0),
+                          child: Row(
+                            children: const [
+                              Padding(
+                                padding: EdgeInsets.only(right: 5.0),
+                                child: Image(
+                                  image: AssetImage('assets/images/ads.png'),
+                                  width: 20.0,
+                                  height: 20.0,
+                                ),
+                              ),
+                              Text(
+                                'Publicidad',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),

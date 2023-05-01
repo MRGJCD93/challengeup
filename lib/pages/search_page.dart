@@ -32,6 +32,7 @@ class VideoData {
   String videoid;
   bool namegoto;
   String retoid;
+  bool ads;
 
   VideoData({
     required this.url,
@@ -44,6 +45,7 @@ class VideoData {
     required this.videoid,
     required this.namegoto,
     required this.retoid,
+    required this.ads,
   });
 }
 
@@ -125,6 +127,24 @@ class _SearchPageState extends State<SearchPage> {
         var file =
             '$urlImg${snap['collectionId']}/${snap['id']}/${snap['video']}';
         var videofile = File(file);
+        if (i == 4 || i == 9) {
+          /// print(i);
+          var itemvideo = VideoData(
+            url: videofile,
+            key: i + 1000,
+            title: '${name.toCapitalize()} ${lastname.toCapitalize()}',
+            challenge: snap['reto_name'],
+            clickbyme: snap['like'],
+            backButton: true,
+            userid: snap['expand']['create_by']['id'],
+            videoid: snap['id'],
+            namegoto: false,
+            retoid: snap['reto_id'],
+            ads: true,
+          );
+          videosArray.add(itemvideo);
+          /* await */ videoCache(file, videosArray.length);
+        }
         var itemvideo = VideoData(
           url: videofile,
           key: i,
@@ -136,6 +156,7 @@ class _SearchPageState extends State<SearchPage> {
           videoid: snap['id'],
           namegoto: true,
           retoid: snap['reto_id'],
+          ads: false
         );
         videosArray.add(itemvideo);
         /* await */ videoCache(file, videosArray.length);
@@ -184,6 +205,7 @@ class _SearchPageState extends State<SearchPage> {
           videoid: videosArray[position].videoid,
           namegoto: true,
           retoid: videosArray[position].retoid,
+          ads: false
         );
       }
     }
