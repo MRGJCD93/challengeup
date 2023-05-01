@@ -1,11 +1,12 @@
+import 'package:challenge_up/pages/info_page.dart';
 import 'package:flutter/material.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final pb = PocketBase(
-    'https://4dee-2800-484-d382-84bc-9595-a4cf-5f6c-7997.ngrok-free.app');
+    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app');
 const urlImg =
-    'https://4dee-2800-484-d382-84bc-9595-a4cf-5f6c-7997.ngrok-free.app/api/files/';
+    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app/api/files/';
 
 class NotificationPage extends StatefulWidget {
   const NotificationPage({super.key});
@@ -23,7 +24,7 @@ class _NotificationPageState extends State<NotificationPage> {
       pb.authStore.save(token.toString(), model);
       var notificationResult = await pb.collection('notificaciones').getList(
             page: 1,
-            perPage: 50,
+            perPage: 12,
             sort: '-created',
           );
       return notificationResult.toJson();
@@ -31,6 +32,15 @@ class _NotificationPageState extends State<NotificationPage> {
       var notificationResult = 'An error has occurred';
       return notificationResult;
     }
+  }
+
+  Future<void> moreInfo(dynamic data) async {
+    // ignore: use_build_context_synchronously
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (BuildContext context) => InfoPage(data)),
+    );
   }
 
   @override
@@ -83,31 +93,38 @@ class _NotificationPageState extends State<NotificationPage> {
                   child: ListView.builder(
                     itemCount: snaps.length,
                     itemBuilder: (BuildContext context, int index) {
-                      return Column(
-                        children: [
-                          ListTile(
-                            leading: const Icon(Icons.arrow_circle_right,
-                                color: Colors.white),
-                            trailing: const Text(
-                              "+",
-                              style:
-                                  TextStyle(color: Colors.green, fontSize: 15),
+                      return InkWell(
+                        focusColor: Colors.transparent,
+                        hoverColor: Colors.transparent,
+                        splashColor: Colors.transparent,
+                        highlightColor: Colors.transparent,
+                        onTap: () => moreInfo(snaps[index]['full_msg']),
+                        child: Column(
+                          children: [
+                            ListTile(
+                              leading: const Icon(Icons.arrow_circle_right,
+                                  color: Colors.white),
+                              trailing: const Text(
+                                "+",
+                                style: TextStyle(
+                                    color: Colors.green, fontSize: 15),
+                              ),
+                              title: Text(
+                                snaps[index]['msg'],
+                                style: const TextStyle(color: Colors.white70),
+                              ),
                             ),
-                            title: Text(
-                              snaps[index]['msg'],
-                              style: const TextStyle(color: Colors.white70),
+                            Container(
+                              color: const Color.fromARGB(14, 255, 255, 255),
+                              width: double.infinity,
+                              height: 1,
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 50,
+                                vertical: 6,
+                              ),
                             ),
-                          ),
-                          Container(
-                            color: const Color.fromARGB(14, 255, 255, 255),
-                            width: double.infinity,
-                            height: 1,
-                            margin: const EdgeInsets.symmetric(
-                              horizontal: 50,
-                              vertical: 6,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       );
                     },
                   ),

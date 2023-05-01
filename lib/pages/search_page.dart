@@ -8,10 +8,10 @@ import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final pb = PocketBase(
-    'https://4dee-2800-484-d382-84bc-9595-a4cf-5f6c-7997.ngrok-free.app');
+    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app');
 
 const urlImg =
-    'https://4dee-2800-484-d382-84bc-9595-a4cf-5f6c-7997.ngrok-free.app/api/files/';
+    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app/api/files/';
 
 class SearchPage extends StatefulWidget {
   final dynamic searchid;
@@ -122,9 +122,9 @@ class _SearchPageState extends State<SearchPage> {
         // print(snap);
         var name = snap['expand']['create_by']['name'].toString();
         var lastname = snap['expand']['create_by']['lastname'].toString();
-        var file = await DefaultCacheManager().getSingleFile(
-           '$urlImg${snap['collectionId']}/${snap['id']}/${snap['video']}');
-        var videofile = File(file.path);
+        var file =
+            '$urlImg${snap['collectionId']}/${snap['id']}/${snap['video']}';
+        var videofile = File(file);
         var itemvideo = VideoData(
           url: videofile,
           key: i,
@@ -138,6 +138,7 @@ class _SearchPageState extends State<SearchPage> {
           retoid: snap['reto_id'],
         );
         videosArray.add(itemvideo);
+        /* await */ videoCache(file, videosArray.length);
         //img
         var img = '$urlImg${snap['collectionId']}/${snap['id']}/${snap['img']}';
         imgArray.add(img);
@@ -151,6 +152,11 @@ class _SearchPageState extends State<SearchPage> {
     } catch (e) {
       return false;
     }
+  }
+
+  Future<void> videoCache(String filedata, int index) async {
+    var file = await DefaultCacheManager().getSingleFile(filedata);
+    videosArray[index - 1].url = File(file.path);
   }
 
   Future<void> videoPlay(int position) async {

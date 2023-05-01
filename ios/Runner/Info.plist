@@ -56,5 +56,7 @@
         <key>UISceneConfigurations</key>
         <dict/>
     </dict>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-8726032299762797~3810115780</string>
 </dict>
 </plist>

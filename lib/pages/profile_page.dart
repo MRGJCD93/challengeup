@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:challenge_up/pages/info_page.dart';
+import 'package:challenge_up/pages/login_page.dart';
 import 'package:challenge_up/plugins/video_player.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -10,13 +12,12 @@ import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wechat_assets_picker/wechat_assets_picker.dart';
 import 'package:http/http.dart' as http;
-import 'login_page.dart';
 
 final pb = PocketBase(
-    'https://4dee-2800-484-d382-84bc-9595-a4cf-5f6c-7997.ngrok-free.app');
+    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app');
 
 const urlImg =
-    'https://4dee-2800-484-d382-84bc-9595-a4cf-5f6c-7997.ngrok-free.app/api/files/';
+    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app/api/files/';
 
 class ProfilePage extends StatefulWidget {
   final dynamic profileid;
@@ -61,9 +62,16 @@ class _ProfilePageState extends State<ProfilePage> {
   late int initialPage;
   late String profilepicid = '';
   late String profilename = '';
-  late String profilefollowers = '';
+  late String profilefollowers = '0';
   late String profilepic =
       '${urlImg}odk0xavdu4wfz8f/hoc1dlh8ry1n7xu/628298_anonym_avatar_default_head_person_icon_XLzphcoSaO.png';
+  late bool isfollowing = false;
+  late bool followready = false;
+  late String followid = '';
+  late bool loadfollow = false;
+  late String terminosHtml = '';
+  late String privacidadHtml = '';
+  late String nosotrosHtml = '';
 
   @override
   void initState() {
@@ -91,9 +99,45 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _initializeProfilePageFuture() async {
+    await getFollow();
     await loadprofilepic();
     await loadProfileFollow();
     await loadfirstvideos(true, 1);
+    if (widget.profileid == 'none') {
+      await getCompanyDocs();
+    }
+  }
+
+  Future<void> getCompanyDocs() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    var token = prefs.getString('SHARED_PASSWORD');
+    var model = prefs.getString('SHARED_ID');
+    pb.authStore.save(token.toString(), model);
+    final response = await pb.collection('company').getList(
+          page: 1,
+          perPage: 10,
+        );
+    // print(response.toJson());
+    var terminos = '';
+    var privacidad = '';
+    var nosotros = '';
+    for (var i = 0; i < response.items.length; i++) {
+      var snap = response.items[i].toJson();
+      if (snap['id_text'] == 'terminos') {
+        terminos = snap['text'];
+      }
+      if (snap['id_text'] == 'privacidad') {
+        privacidad = snap['text'];
+      }
+      if (snap['id_text'] == 'nosotros') {
+        nosotros = snap['text'];
+      }
+    }
+    setState(() {
+      terminosHtml = terminos;
+      privacidadHtml = privacidad;
+      nosotrosHtml = nosotros;
+    });
   }
 
   Future<void> loadProfileFollow() async {
@@ -242,12 +286,11 @@ class _ProfilePageState extends State<ProfilePage> {
       var response = profileResult;
       for (var i = 0; i < response.items.length; i++) {
         var snap = response.items[i].toJson();
-        // print(snap);
         var name = snap['expand']['create_by']['name'].toString();
         var lastname = snap['expand']['create_by']['lastname'].toString();
-        var file = await DefaultCacheManager().getSingleFile(
-            '$urlImg${snap['collectionId']}/${snap['id']}/${snap['video']}');
-        var videofile = File(file.path);
+        var file =
+            '$urlImg${snap['collectionId']}/${snap['id']}/${snap['video']}';
+        var videofile = File(file);
         var itemvideo = VideoData(
           url: videofile,
           key: i,
@@ -261,8 +304,9 @@ class _ProfilePageState extends State<ProfilePage> {
           retoid: snap['reto_id'],
         );
         videosArray.add(itemvideo);
+        /* await */ videoCache(file, videosArray.length);
         //img
-        var img = '$urlImg${snap['collectionId']}/${snap['id']}${snap['img']}';
+        var img = '$urlImg${snap['collectionId']}/${snap['id']}/${snap['img']}';
         imgArray.add(img);
       }
       setState(() {
@@ -274,6 +318,11 @@ class _ProfilePageState extends State<ProfilePage> {
     } catch (e) {
       return false;
     }
+  }
+
+  Future<void> videoCache(String filedata, int index) async {
+    var file = await DefaultCacheManager().getSingleFile(filedata);
+    videosArray[index - 1].url = File(file.path);
   }
 
   Future<void> videoPlay(int position) async {
@@ -326,6 +375,114 @@ class _ProfilePageState extends State<ProfilePage> {
     await _initializeProfilePageFuture();
   }
 
+  Future<void> signout() async {
+    pb.authStore.clear();
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool("SHARED_LOGGED", false);
+    await prefs.setString("SHARED_USER", '');
+    await prefs.setString("SHARED_PASSWORD", '');
+    await prefs.setString("SHARED_ID", '');
+    // await prefs.setBool("SHARED_FIRST_TIME", false);
+    // ignore: use_build_context_synchronously
+    Navigator.push(
+        context, MaterialPageRoute(builder: (context) => const LoginPage()));
+  }
+
+  Future<void> getFollow() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    var token = prefs.getString('SHARED_PASSWORD');
+    var idtofollow = widget.profileid.toString();
+    var idfollower = prefs.getString('SHARED_ID');
+    pb.authStore.save(token.toString(), idfollower);
+    final resultList = await pb.collection('follows').getList(
+          page: 1,
+          perPage: 1,
+          filter: 'user = "$idfollower" && follow = "$idtofollow"',
+        );
+    if (resultList.items.isNotEmpty) {
+      var followstatusid = resultList.items[0].toJson()['id'];
+      var followstatus = resultList.items[0].toJson()['status'];
+      if (followstatus) {
+        setState(() {
+          followid = followstatusid;
+          isfollowing = true;
+          followready = true;
+        });
+      } else {
+        setState(() {
+          followid = followstatusid;
+          isfollowing = false;
+          followready = true;
+        });
+      }
+    } else {
+      setState(() {
+        isfollowing = false;
+        followready = false;
+      });
+    }
+  }
+
+  Future<void> followuser() async {
+    setState(() {
+      loadfollow = true;
+    });
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    var token = prefs.getString('SHARED_PASSWORD');
+    var idtofollow = widget.profileid.toString();
+    var idfollower = prefs.getString('SHARED_ID');
+    pb.authStore.save(token.toString(), idfollower);
+    final body = <String, dynamic>{
+      "user": idfollower,
+      "follow": idtofollow,
+      "status": true
+    };
+    if (followready) {
+      await pb.collection('follows').update(followid, body: body);
+    } else {
+      await pb.collection('follows').create(body: body);
+    }
+    await getFollow();
+    var newnumberfollowers = int.parse(profilefollowers) + 1;
+    setState(() {
+      profilefollowers = newnumberfollowers.toString();
+      isfollowing = true;
+      loadfollow = false;
+    });
+  }
+
+  Future<void> unfollowuser() async {
+    setState(() {
+      loadfollow = true;
+    });
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    var token = prefs.getString('SHARED_PASSWORD');
+    var idtofollow = widget.profileid.toString();
+    var idfollower = prefs.getString('SHARED_ID');
+    pb.authStore.save(token.toString(), idfollower);
+    final body = <String, dynamic>{
+      "user": idfollower,
+      "follow": idtofollow,
+      "status": false
+    };
+    await pb.collection('follows').update(followid, body: body);
+    var newnumberfollowers = int.parse(profilefollowers) - 1;
+    setState(() {
+      profilefollowers = newnumberfollowers.toString();
+      isfollowing = false;
+      loadfollow = false;
+    });
+  }
+
+  Future<void> moreInfo(dynamic data) async {
+    // ignore: use_build_context_synchronously
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (BuildContext context) => InfoPage(data)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -362,7 +519,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               ListTile(
                                 title: const Text('Sobre nosotros'),
                                 leading: const Icon(Icons.info_outline),
-                                onTap: () => Navigator.of(context).pop(),
+                                onTap: () => moreInfo(nosotrosHtml),
                               ),
                               ListTile(
                                 title: const Text('Recompenzas'),
@@ -372,13 +529,13 @@ class _ProfilePageState extends State<ProfilePage> {
                               ListTile(
                                 title: const Text('Privacidad'),
                                 leading: const Icon(Icons.privacy_tip_outlined),
-                                onTap: () => Navigator.of(context).pop(),
+                                onTap: () => moreInfo(privacidadHtml),
                               ),
                               ListTile(
                                 title: const Text('Terminos'),
                                 leading:
                                     const Icon(Icons.file_present_outlined),
-                                onTap: () => Navigator.of(context).pop(),
+                                onTap: () => moreInfo(terminosHtml),
                               ),
                               ListTile(
                                 title: const Text('Salir'),
@@ -472,6 +629,40 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         ],
                       ),
+                      if (widget.profileid != 'none')
+                        if (loadfollow)
+                          Container(
+                            margin: const EdgeInsets.only(top: 10.0),
+                            child: const CircularProgressIndicator(),
+                          )
+                        else
+                          Container(
+                            margin: const EdgeInsets.only(top: 5.0),
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: isfollowing
+                                    ? const Color.fromARGB(255, 183, 38, 38)
+                                    : const Color.fromARGB(228, 67, 80, 196),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6.0),
+                                ),
+                              ),
+                              onPressed: () {
+                                if (isfollowing) {
+                                  unfollowuser();
+                                } else {
+                                  followuser();
+                                }
+                              },
+                              child: Text(
+                                isfollowing ? 'Dejar de seguir' : 'Seguir',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
                       const SizedBox(
                         height: 35,
                       ),
@@ -549,18 +740,5 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       backgroundColor: const Color.fromARGB(255, 12, 12, 12),
     );
-  }
-
-  Future<void> signout() async {
-    pb.authStore.clear();
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setBool("SHARED_LOGGED", false);
-    await prefs.setString("SHARED_USER", '');
-    await prefs.setString("SHARED_PASSWORD", '');
-    await prefs.setString("SHARED_ID", '');
-    // await prefs.setBool("SHARED_FIRST_TIME", false);
-    // ignore: use_build_context_synchronously
-    Navigator.push(
-        context, MaterialPageRoute(builder: (context) => const LoginPage()));
   }
 }

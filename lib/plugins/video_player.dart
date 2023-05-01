@@ -5,6 +5,7 @@ import 'package:challenge_up/pages/profile_page.dart';
 import 'package:challenge_up/pages/search_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:helpers/helpers.dart';
 import 'package:preload_page_view/preload_page_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,10 +14,10 @@ import 'package:pocketbase/pocketbase.dart';
 import 'package:share_plus/share_plus.dart';
 
 final pb = PocketBase(
-    'https://4dee-2800-484-d382-84bc-9595-a4cf-5f6c-7997.ngrok-free.app');
+    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app');
 
 const urlImg =
-    'https://4dee-2800-484-d382-84bc-9595-a4cf-5f6c-7997.ngrok-free.app/api/files/';
+    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app/api/files/';
 
 /// Stateful widget to fetch and then display video content.
 class VideoApp extends StatefulWidget {
@@ -38,6 +39,7 @@ class VideoData {
   bool backButton;
   String userid;
   String videoid;
+  bool namegoto;
   String retoid;
 
   VideoData({
@@ -49,6 +51,7 @@ class VideoData {
     required this.backButton,
     required this.userid,
     required this.videoid,
+    required this.namegoto,
     required this.retoid,
   });
 }
@@ -64,6 +67,54 @@ class _VideoAppState extends State<VideoApp> {
   var totalcant = 0;
   final imgArray = [];
   bool checkloadmore = false;
+
+  // TODO: replace this test ad unit with your own ad unit.
+  final adUnitId = Platform.isAndroid
+      ? 'ca-app-pub-3940256099942544/1033173712'
+      : 'ca-app-pub-3940256099942544/4411468910';
+
+  /// Loads an interstitial ad.
+  void loadAd() {
+    InterstitialAd.load(
+        adUnitId: adUnitId,
+        request: const AdRequest(),
+        adLoadCallback: InterstitialAdLoadCallback(
+          // Called when an ad is successfully received.
+          onAdLoaded: (ad) {
+            ad.fullScreenContentCallback = FullScreenContentCallback(
+                // Called when the ad showed the full screen content.
+                onAdShowedFullScreenContent: (ad) {
+              print('$ad onAdShowedFullScreenContent.');
+            },
+                // Called when an impression occurs on the ad.
+                onAdImpression: (ad) {
+              print('$ad impression occurred.');
+            },
+                // Called when the ad failed to show full screen content.
+                onAdFailedToShowFullScreenContent: (ad, err) {
+              // Dispose the ad here to free resources.
+              ad.dispose();
+            },
+                // Called when the ad dismissed full screen content.
+                onAdDismissedFullScreenContent: (ad) {
+              // Dispose the ad here to free resources.
+              ad.dispose();
+            },
+                // Called when a click is recorded for an ad.
+                onAdClicked: (ad) {
+              print('$ad clicked.');
+            });
+
+            debugPrint('$ad loaded.');
+            // Keep a reference to the ad so you can show it later.
+            ad.show();
+          },
+          // Called when an ad request failed.
+          onAdFailedToLoad: (LoadAdError error) {
+            debugPrint('InterstitialAd failed to load: $error');
+          },
+        ));
+  }
 
   @override
   void initState() {
@@ -130,7 +181,7 @@ class _VideoAppState extends State<VideoApp> {
     }
   }
 
-  Future<bool> loadmorevideoprofile(int page) async {
+  Future<bool> loadmorevideoprofile(int page, bool namegoto) async {
     try {
       setState(() {
         checkloadmore = true;
@@ -166,6 +217,7 @@ class _VideoAppState extends State<VideoApp> {
           userid: snap['expand']['create_by']['id'],
           videoid: snap['id'],
           retoid: snap['reto_id'],
+          namegoto: namegoto,
         );
         //
         videosArray.add(itemvideo);
@@ -217,7 +269,8 @@ class _VideoAppState extends State<VideoApp> {
               );
               if (value + 5 >= videosArray.length) {
                 if (checkloadmore == false) {
-                  loadmorevideoprofile(pageinit);
+                  loadAd();
+                  loadmorevideoprofile(pageinit, videosArray[0].namegoto);
                 }
               }
             },

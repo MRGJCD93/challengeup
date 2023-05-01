@@ -8,13 +8,19 @@ import 'package:challenge_up/pages/welcome_page.dart';
 import 'package:flutter/material.dart';
 import 'package:challenge_up/pages/home_page.dart';
 import 'package:convex_bottom_bar/convex_bottom_bar.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final pb = PocketBase(
-    'https://4dee-2800-484-d382-84bc-9595-a4cf-5f6c-7997.ngrok-free.app');
+    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app');
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  MobileAds.instance.initialize();
 
-void main() => runApp(const MyApp());
+  runApp(const MyApp());
+}
+
 
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
