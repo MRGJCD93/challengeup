@@ -6,7 +6,6 @@ import 'package:challenge_up/pages/search_page.dart';
 import 'package:challenge_up/plugins/ads.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:helpers/helpers.dart';
 import 'package:preload_page_view/preload_page_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,11 +13,9 @@ import 'package:visibility_detector/visibility_detector.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:share_plus/share_plus.dart';
 
-final pb = PocketBase(
-    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app');
+final pb = PocketBase('https://api.onechallengeup.com');
 
-const urlImg =
-    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app/api/files/';
+const urlImg = 'https://api.onechallengeup.com/api/files/';
 
 /// Stateful widget to fetch and then display video content.
 class VideoApp extends StatefulWidget {
@@ -43,6 +40,7 @@ class VideoData {
   bool namegoto;
   String retoid;
   bool ads;
+  bool cache;
 
   VideoData({
     required this.url,
@@ -56,6 +54,7 @@ class VideoData {
     required this.namegoto,
     required this.retoid,
     required this.ads,
+    required this.cache,
   });
 }
 
@@ -70,53 +69,6 @@ class _VideoAppState extends State<VideoApp> {
   var totalcant = 0;
   final imgArray = [];
   bool checkloadmore = false;
-
-  final adUnitId = Platform.isAndroid
-      ? 'ca-app-pub-3940256099942544/1033173712'
-      : 'ca-app-pub-3940256099942544/4411468910';
-
-  /// Loads an interstitial ad.
-  void loadAd() {
-    InterstitialAd.load(
-        adUnitId: adUnitId,
-        request: const AdRequest(),
-        adLoadCallback: InterstitialAdLoadCallback(
-          // Called when an ad is successfully received.
-          onAdLoaded: (ad) {
-            ad.fullScreenContentCallback = FullScreenContentCallback(
-                // Called when the ad showed the full screen content.
-                onAdShowedFullScreenContent: (ad) {
-              print('$ad onAdShowedFullScreenContent.');
-            },
-                // Called when an impression occurs on the ad.
-                onAdImpression: (ad) {
-              print('$ad impression occurred.');
-            },
-                // Called when the ad failed to show full screen content.
-                onAdFailedToShowFullScreenContent: (ad, err) {
-              // Dispose the ad here to free resources.
-              ad.dispose();
-            },
-                // Called when the ad dismissed full screen content.
-                onAdDismissedFullScreenContent: (ad) {
-              // Dispose the ad here to free resources.
-              ad.dispose();
-            },
-                // Called when a click is recorded for an ad.
-                onAdClicked: (ad) {
-              print('$ad clicked.');
-            });
-
-            debugPrint('$ad loaded.');
-            // Keep a reference to the ad so you can show it later.
-            ad.show();
-          },
-          // Called when an ad request failed.
-          onAdFailedToLoad: (LoadAdError error) {
-            debugPrint('InterstitialAd failed to load: $error');
-          },
-        ));
-  }
 
   @override
   void initState() {
@@ -133,14 +85,29 @@ class _VideoAppState extends State<VideoApp> {
     for (var i = 0; i < videosArray.length; i++) {
       totalcant = i;
       clickbyme.add(videosArray[i].clickbyme);
-      _controllervideo
-          .add(CachedVideoPlayerController.file(videosArray[i].url));
+      if (videosArray[i].cache == true) {
+        _controllervideo
+            .add(CachedVideoPlayerController.file(videosArray[i].url));
+      } else {
+        var file = videosArray[i].url.path;
+        // print(videosArray[i].url.path);
+        // print(file);
+        _controllervideo
+            .add(CachedVideoPlayerController.network(file.toString()));
+        videoCache(file.toString(), i);
+      }
       _initializeVideoPlayerFuture.add(_controllervideo[i].initialize());
       _controllervideo[i].setLooping(true);
     }
     setState(() {
       _isLoading = false;
     });
+  }
+
+  Future<void> videoCache(String filedata, int index) async {
+    var file = await DefaultCacheManager().getSingleFile(filedata);
+    videosArray[index].url = File(file.path);
+    videosArray[index].cache = true;
   }
 
   Future<void> doalike(userid, videoid, int index) async {
@@ -210,17 +177,19 @@ class _VideoAppState extends State<VideoApp> {
             '$urlImg${snap['collectionId']}/${snap['id']}/${snap['video']}');
         var videofile = File(file.path);
         var itemvideo = VideoData(
-            url: videofile,
-            key: newkey,
-            title: '${name.toCapitalize()} ${lastname.toCapitalize()}',
-            challenge: snap['reto_name'],
-            clickbyme: snap['like'],
-            backButton: true,
-            userid: snap['expand']['create_by']['id'],
-            videoid: snap['id'],
-            retoid: snap['reto_id'],
-            namegoto: namegoto,
-            ads: false);
+          url: videofile,
+          key: newkey,
+          title: '${name.toCapitalize()} ${lastname.toCapitalize()}',
+          challenge: snap['reto_name'],
+          clickbyme: snap['like'],
+          backButton: true,
+          userid: snap['expand']['create_by']['id'],
+          videoid: snap['id'],
+          retoid: snap['reto_id'],
+          namegoto: namegoto,
+          ads: false,
+          cache: true,
+        );
         //
         videosArray.add(itemvideo);
         //
@@ -266,6 +235,7 @@ class _VideoAppState extends State<VideoApp> {
       retoid: video.retoid,
       namegoto: video.namegoto,
       ads: true,
+      cache: true,
     );
     //
     videosArray.add(itemvideo);
@@ -294,7 +264,6 @@ class _VideoAppState extends State<VideoApp> {
               );
               if (value + 5 >= videosArray.length) {
                 if (checkloadmore == false) {
-                  // loadAd();
                   await addAds(videosArray[0]);
                   await loadmorevideoprofile(pageinit, videosArray[0].namegoto);
                 }

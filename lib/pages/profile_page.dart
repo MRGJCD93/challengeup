@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:challenge_up/pages/info_page.dart';
 import 'package:challenge_up/pages/login_page.dart';
+import 'package:challenge_up/pages/reward_page.dart';
 import 'package:challenge_up/plugins/video_player.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -13,11 +14,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wechat_assets_picker/wechat_assets_picker.dart';
 import 'package:http/http.dart' as http;
 
-final pb = PocketBase(
-    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app');
+final pb = PocketBase('https://api.onechallengeup.com');
 
-const urlImg =
-    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app/api/files/';
+const urlImg = 'https://api.onechallengeup.com/api/files/';
 
 class ProfilePage extends StatefulWidget {
   final dynamic profileid;
@@ -39,6 +38,7 @@ class VideoData {
   bool namegoto;
   String retoid;
   bool ads;
+  bool cache;
 
   VideoData({
     required this.url,
@@ -52,6 +52,7 @@ class VideoData {
     required this.namegoto,
     required this.retoid,
     required this.ads,
+    required this.cache,
   });
 }
 
@@ -307,23 +308,26 @@ class _ProfilePageState extends State<ProfilePage> {
             namegoto: false,
             retoid: snap['reto_id'],
             ads: true,
+            cache: true,
           );
           videosArray.add(itemvideo);
           /* await */ videoCache(file, videosArray.length);
         }
 
         var itemvideo = VideoData(
-            url: videofile,
-            key: i,
-            title: '${name.toCapitalize()} ${lastname.toCapitalize()}',
-            challenge: snap['reto_name'],
-            clickbyme: snap['like'],
-            backButton: true,
-            userid: snap['expand']['create_by']['id'],
-            videoid: snap['id'],
-            namegoto: false,
-            retoid: snap['reto_id'],
-            ads: false);
+          url: videofile,
+          key: i,
+          title: '${name.toCapitalize()} ${lastname.toCapitalize()}',
+          challenge: snap['reto_name'],
+          clickbyme: snap['like'],
+          backButton: true,
+          userid: snap['expand']['create_by']['id'],
+          videoid: snap['id'],
+          namegoto: false,
+          retoid: snap['reto_id'],
+          ads: false,
+          cache: false,
+        );
         videosArray.add(itemvideo);
         /* await */ videoCache(file, videosArray.length);
         //img
@@ -344,6 +348,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> videoCache(String filedata, int index) async {
     var file = await DefaultCacheManager().getSingleFile(filedata);
     videosArray[index - 1].url = File(file.path);
+    videosArray[index - 1].cache = true;
   }
 
   Future<void> videoPlay(int position) async {
@@ -361,17 +366,19 @@ class _ProfilePageState extends State<ProfilePage> {
       if (resultList.items.isNotEmpty) {
         var snap = resultList.items[0].toJson();
         videosArray[position] = VideoData(
-            url: videosArray[position].url,
-            key: videosArray[position].key,
-            title: videosArray[position].title,
-            challenge: videosArray[position].challenge,
-            clickbyme: snap['like'],
-            backButton: true,
-            userid: videosArray[position].userid,
-            videoid: videosArray[position].videoid,
-            namegoto: false,
-            retoid: videosArray[position].retoid,
-            ads: false);
+          url: videosArray[position].url,
+          key: videosArray[position].key,
+          title: videosArray[position].title,
+          challenge: videosArray[position].challenge,
+          clickbyme: snap['like'],
+          backButton: true,
+          userid: videosArray[position].userid,
+          videoid: videosArray[position].videoid,
+          namegoto: false,
+          retoid: videosArray[position].retoid,
+          ads: false,
+          cache: videosArray[position].cache,
+        );
       }
     }
     // ignore: use_build_context_synchronously
@@ -504,6 +511,15 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  Future<void> gotoreward() async {
+    // ignore: use_build_context_synchronously
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (BuildContext context) => const RewardPage()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -545,7 +561,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               ListTile(
                                 title: const Text('Recompenzas'),
                                 leading: const Icon(Icons.attach_money),
-                                onTap: () => Navigator.of(context).pop(),
+                                onTap: () => gotoreward(),
                               ),
                               ListTile(
                                 title: const Text('Privacidad'),

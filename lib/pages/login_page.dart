@@ -3,8 +3,7 @@ import 'package:flutter_login/flutter_login.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final pb = PocketBase(
-    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app');
+final pb = PocketBase('https://api.onechallengeup.com');
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});

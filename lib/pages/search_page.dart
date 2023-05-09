@@ -7,11 +7,9 @@ import 'package:helpers/helpers.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final pb = PocketBase(
-    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app');
+final pb = PocketBase('https://api.onechallengeup.com');
 
-const urlImg =
-    'https://8b09-2800-484-d382-84bc-e9d0-5a6c-b99d-b959.ngrok-free.app/api/files/';
+const urlImg = 'https://api.onechallengeup.com/api/files/';
 
 class SearchPage extends StatefulWidget {
   final dynamic searchid;
@@ -33,6 +31,7 @@ class VideoData {
   bool namegoto;
   String retoid;
   bool ads;
+  bool cache;
 
   VideoData({
     required this.url,
@@ -46,6 +45,7 @@ class VideoData {
     required this.namegoto,
     required this.retoid,
     required this.ads,
+    required this.cache,
   });
 }
 
@@ -141,6 +141,7 @@ class _SearchPageState extends State<SearchPage> {
             namegoto: false,
             retoid: snap['reto_id'],
             ads: true,
+            cache: true,
           );
           videosArray.add(itemvideo);
           /* await */ videoCache(file, videosArray.length);
@@ -156,7 +157,8 @@ class _SearchPageState extends State<SearchPage> {
           videoid: snap['id'],
           namegoto: true,
           retoid: snap['reto_id'],
-          ads: false
+          ads: false,
+          cache: false,
         );
         videosArray.add(itemvideo);
         /* await */ videoCache(file, videosArray.length);
@@ -178,6 +180,7 @@ class _SearchPageState extends State<SearchPage> {
   Future<void> videoCache(String filedata, int index) async {
     var file = await DefaultCacheManager().getSingleFile(filedata);
     videosArray[index - 1].url = File(file.path);
+    videosArray[index - 1].cache = true;
   }
 
   Future<void> videoPlay(int position) async {
@@ -205,7 +208,8 @@ class _SearchPageState extends State<SearchPage> {
           videoid: videosArray[position].videoid,
           namegoto: true,
           retoid: videosArray[position].retoid,
-          ads: false
+          ads: false,
+          cache: videosArray[position].cache,
         );
       }
     }
